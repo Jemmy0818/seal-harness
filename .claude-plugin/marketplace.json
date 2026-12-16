@@ -1,0 +1,14 @@
+{
+  "name": "seal-harness",
+  "owner": {
+    "name": "Jemmy0818"
+  },
+  "plugins": [
+    {
+      "name": "seal-harness",
+      "source": "./",
+      "description": "把 Agent 協作框架（harness）裝進你的專案：grill 規則、入口 skill、審查 subagent、三層防線（agent hook／git hook／CI）。Claude Code 與 Codex 都適用。",
+      "version": "1.0.0"
+    }
+  ]
+}

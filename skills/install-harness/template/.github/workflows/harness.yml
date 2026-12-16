@@ -1,0 +1,29 @@
+# harness 的 CI 檢查（GitHub Actions）。不用 GitHub 的專案把這個檔刪掉，改接自己的 CI。
+# 1) check.sh：hooks 回歸測試、票格式、設定檔、佔位字。
+# 2) ci-ticket-check.sh：改到受保護資料夾就要對得到票——本機 git hook 被 --no-verify 跳過時，這裡補擋。
+#    PR 對照目標分支；直接推整合分支時對照推之前的那一版（commit 訊息要寫票號）。
+name: harness
+on:
+  pull_request:
+  push:
+    branches: ["{{INTEGRATION_BRANCH}}"]
+jobs:
+  harness:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: harness 自檢
+        run: bash scripts/harness/check.sh
+      - name: 改到受保護資料夾要有票（PR）
+        if: github.event_name == 'pull_request'
+        run: bash scripts/harness/ci-ticket-check.sh "origin/${{ github.base_ref }}"
+      - name: 改到受保護資料夾要有票（直接推）
+        if: github.event_name == 'push'
+        run: |
+          before="${{ github.event.before }}"
+          if [ -z "$before" ] || [ "$before" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "$before^{commit}" 2>/dev/null; then
+            before="$(git rev-list --max-parents=0 HEAD | tail -n 1)"
+          fi
+          bash scripts/harness/ci-ticket-check.sh "$before"

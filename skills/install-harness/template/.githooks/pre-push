@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# git pre-push：推上去之前跑 harness 自檢（hooks 回歸測試、票 lint、佔位字、行數上限）。
+set -uo pipefail
+TOP="$(git rev-parse --show-toplevel)"
+[ -f "$TOP/scripts/harness/check.sh" ] || exit 0
+# git 執行 hook 時會帶 GIT_DIR 等變數，會干擾自檢裡建的暫存 repo，先清掉
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_PREFIX
+cd "$TOP" && bash scripts/harness/check.sh >&2 || { echo "⛔ [pre-push] harness 自檢沒過，修好再推。" >&2; exit 1; }

@@ -1,0 +1,23 @@
+{
+  "hooks": {
+    "SessionStart": [
+      { "hooks": [ { "type": "command", "command": "sh -c 'exec \"$(git rev-parse --show-toplevel)/scripts/harness/session-start-hook.sh\"'" } ] }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "apply_patch|Edit|Write",
+        "hooks": [
+          { "type": "command", "command": "sh -c 'exec \"$(git rev-parse --show-toplevel)/scripts/harness/ticket-gate-hook.sh\"'" },
+          { "type": "command", "command": "sh -c 'exec \"$(git rev-parse --show-toplevel)/scripts/harness/secret-guard-hook.sh\"'" }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          { "type": "command", "command": "sh -c 'exec \"$(git rev-parse --show-toplevel)/scripts/harness/git-scope-gate-hook.sh\"'" },
+          { "type": "command", "command": "sh -c 'exec \"$(git rev-parse --show-toplevel)/scripts/harness/secret-guard-hook.sh\"'" }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+# git pre-commit：所有 agent（Claude、Codex、Cursor…）和人都會經過的本機防線。
+#   1) 無票不開發：這次提交改到 PROTECTED_DIRS，就要有票。
+#      分支是 feature/<票號>… → 那張票要存在且是待開發／開發中／完成；否則要有任何待開發／開發中的票。
+#   2) 這次提交的票、和這次放行所依據的票 → 跑 ticket-lint（只檢查這幾張：別條 session 還沒提交的草稿票不影響你）。
+# 由 scripts/harness/setup-git-hooks.sh 設定 core.hooksPath=.githooks 後生效。
+# 跳過（--no-verify）會被 agent 的 git-scope-gate hook 擋；有裝 CI 的話，CI 的 ci-ticket-check.sh 會再擋一次（PR 與直接推都跑）。
+set -uo pipefail
+TOP="$(git rev-parse --show-toplevel)"
+H="$TOP/scripts/harness"
+[ -f "$H/_lib.sh" ] || exit 0
+# shellcheck source=/dev/null
+. "$H/_lib.sh"
+MAIN="$HARNESS_MAIN"                  # 主目錄（在工作區裡提交時，票以主目錄那份為準）
+
+[ -f "$TOP/cache/hotfix-override" ] || [ -f "$MAIN/cache/hotfix-override" ] && skip_ticket=1 || skip_ticket=0
+
+# --no-renames：改名要同時看到舊路徑（git mv src/a.py lib/a.py 是把 src 的檔案拿掉，一樣要有票）
+STAGED=$(git diff --cached --name-only --no-renames --diff-filter=ACMRD)
+[ -z "$STAGED" ] && exit 0
+
+hit=""
+if [ -n "$PROTECTED_DIRS" ] && [ "$skip_ticket" = 0 ]; then
+  while IFS= read -r f; do
+    d=$(protected_dir_of "$f") && { hit="$d"; break; }
+  done <<< "$STAGED"
+fi
+
+if [ -n "$hit" ]; then
+  br=$(git symbolic-ref --short -q HEAD || true)
+  id=$(printf '%s' "$br" | sed -nE 's#^feature/([A-Z][A-Z0-9]*-[0-9]+).*#\1#p')
+  if [ -n "$id" ]; then
+    if ! tf=$(find_ticket "$id" "$MAIN/tickets" "$TOP/tickets"); then
+      echo "⛔ [pre-commit] 分支 $br 對應的票 $id 找不到（tickets/${id}-*.md）。先開票再提交。" >&2; exit 1
+    fi
+    gate="$tf"
+    case "$(ticket_field "$tf" status)" in 待開發|開發中|完成) ;; *)
+      echo "⛔ [pre-commit] 票 $id 的狀態是「$(ticket_field "$tf" status)」，不能提交 ${hit}/ 的改動。" >&2; exit 1 ;;
+    esac
+  else
+    # 找一張「開著、而且格式正確」的票當放行依據（隨手建的假票檔不能拿來放行）
+    gate=""
+    for d in "$MAIN/tickets" "$TOP/tickets"; do
+      for f in "$d"/*.md; do
+        [ -f "$f" ] || continue
+        case "$(basename "$f")" in README.md|_TEMPLATE.md) continue ;; esac
+        ticket_is_open "$f" && bash "$H/ticket-lint.sh" "$f" >/dev/null 2>&1 && { gate="$f"; break 2; }
+      done
+    done
+  fi
+  if [ -z "$id" ] && [ -z "$gate" ]; then
+    cat >&2 <<MSG
+⛔ [pre-commit] 擋下：這次提交改到 ${hit}/，但沒有任何待開發／開發中、而且格式正確的票（scripts/harness/ticket-lint.sh 看哪裡不對）。
+本專案規則：產品程式碼的行為變更必須有票（AGENTS.md〈核心原則〉）。
+要繼續：開票（scripts/harness/new-ticket.sh），或救火經案主同意 touch cache/hotfix-override。
+不要用 --no-verify 跳過。
+MSG
+    exit 1
+  fi
+fi
+
+# 這次提交的票＋放行依據的票，格式一定要對
+set --
+while IFS= read -r f; do
+  case "$f" in tickets/README.md|tickets/_TEMPLATE.md) ;; tickets/*.md) [ -f "$TOP/$f" ] && set -- "$@" "$TOP/$f" ;; esac
+done <<< "$STAGED"
+[ -n "${gate:-}" ] && set -- "$@" "$gate"
+if [ "$#" -gt 0 ]; then
+  bash "$H/ticket-lint.sh" "$@" >&2 || { echo "⛔ [pre-commit] 票格式檢查沒過，修好再提交。" >&2; exit 1; }
+fi
+exit 0

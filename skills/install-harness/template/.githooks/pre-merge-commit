@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# git merge 產生合併提交時不會跑 pre-commit；這裡直接借用同一套檢查（git 2.24 起支援）。
+exec "$(dirname "$0")/pre-commit"
