@@ -64,7 +64,7 @@ elif [ -z "$hp" ]; then echo "⚠️ 還沒啟用：跑 scripts/harness/setup-gi
 else echo "FAILED：core.hooksPath 被改成「${hp}」，git hooks 不會跑。跑 scripts/harness/setup-git-hooks.sh 改回來"; fail=1; fi
 
 step "佔位字沒有殘留（只掃 harness 自己的檔案與每張票）"
-NAMES='PROJECT_NAME|DATE|EXPIRY|PROTECTED_DIRS|TICKET_PREFIXES|INTEGRATION_BRANCH|CHECK_CMD|HEALTH_URL|SECRET_PATHS|DENY_COMMANDS|OVERRIDE_BY_HUMAN_ONLY|ID|TITLE'
+NAMES='PROJECT_NAME|DATE|EXPIRY|PROTECTED_DIRS|TICKET_PREFIXES|INTEGRATION_BRANCH|CHECK_CMD|CI_RUN_CHECK_CMD|HEALTH_URL|SECRET_PATHS|DENY_COMMANDS|OVERRIDE_BY_HUMAN_ONLY|ID|TITLE'
 files=".harness.conf AGENTS.md CLAUDE.md docs/FRAMEWORK.md docs/SPEC.md docs/harness .agents/skills .claude/skills .claude/agents tickets/README.md .github/workflows/harness.yml"
 for t in tickets/*.md; do case "$t" in */_TEMPLATE.md|*/README.md) ;; *) [ -f "$t" ] && files="$files $t" ;; esac; done
 # shellcheck disable=SC2086

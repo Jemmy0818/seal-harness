@@ -13,6 +13,17 @@ cd "$HARNESS_ROOT" || exit 1
 base="${1:-origin/$INTEGRATION_BRANCH}"
 git rev-parse --verify -q "$base" >/dev/null || { echo "⛔ 找不到 ${base}（CI checkout 要 fetch-depth: 0）"; exit 1; }
 mb=$(git merge-base "$base" HEAD) || { echo "⛔ 算不出 $base 與 HEAD 的共同祖先"; exit 1; }
+
+# 結案檢查：這段範圍裡才改成「完成」的票，〈驗收標準〉每條都要打勾、附證據
+done_now=()
+while IFS= read -r f; do
+  case "$f" in tickets/README.md|tickets/_TEMPLATE.md|"") continue ;; esac
+  [ -f "$f" ] && ticket_newly_done "$f" "$f" "$mb" && done_now+=("$f")
+done < <(git diff --name-only --no-renames --diff-filter=AM "$mb" HEAD -- 'tickets/*.md')
+if [ "${#done_now[@]}" -gt 0 ]; then
+  bash "$(dirname "$0")/ticket-lint.sh" --strict-done "${done_now[@]}" || { echo "⛔ 結案檢查沒過：上面的票改成「完成」，但驗收標準沒有每條都打勾附證據。"; exit 1; }
+  echo "OK（結案檢查：${#done_now[@]} 張票）"
+fi
 [ -z "$PROTECTED_DIRS" ] && { echo "OK（沒有設定 PROTECTED_DIRS）"; exit 0; }
 
 hit=""

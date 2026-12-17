@@ -3,6 +3,7 @@
 #   1) 無票不開發：這次提交改到 PROTECTED_DIRS，就要有票。
 #      分支是 feature/<票號>… → 那張票要存在且是待開發／開發中／完成；否則要有任何待開發／開發中的票。
 #   2) 這次提交的票、和這次放行所依據的票 → 跑 ticket-lint（只檢查這幾張：別條 session 還沒提交的草稿票不影響你）。
+#   3) 這次才改成「完成」的票 → 〈驗收標準〉每條都要打勾、附證據（ticket-lint --strict-done）。
 # 由 scripts/harness/setup-git-hooks.sh 設定 core.hooksPath=.githooks 後生效。
 # 跳過（--no-verify）會被 agent 的 git-scope-gate hook 擋；有裝 CI 的話，CI 的 ci-ticket-check.sh 會再擋一次（PR 與直接推都跑）。
 set -uo pipefail
@@ -60,12 +61,18 @@ MSG
 fi
 
 # 這次提交的票＋放行依據的票，格式一定要對
-set --
+set --; done_now=()
 while IFS= read -r f; do
-  case "$f" in tickets/README.md|tickets/_TEMPLATE.md) ;; tickets/*.md) [ -f "$TOP/$f" ] && set -- "$@" "$TOP/$f" ;; esac
+  case "$f" in tickets/README.md|tickets/_TEMPLATE.md) ;; tickets/*.md)
+    [ -f "$TOP/$f" ] || continue
+    if ticket_newly_done "$TOP/$f" "$f" HEAD; then done_now+=("$TOP/$f"); else set -- "$@" "$TOP/$f"; fi ;;
+  esac
 done <<< "$STAGED"
 [ -n "${gate:-}" ] && set -- "$@" "$gate"
 if [ "$#" -gt 0 ]; then
   bash "$H/ticket-lint.sh" "$@" >&2 || { echo "⛔ [pre-commit] 票格式檢查沒過，修好再提交。" >&2; exit 1; }
+fi
+if [ "${#done_now[@]}" -gt 0 ]; then
+  bash "$H/ticket-lint.sh" --strict-done "${done_now[@]}" >&2 || { echo "⛔ [pre-commit] 結案檢查沒過：補上驗收證據再提交。" >&2; exit 1; }
 fi
 exit 0

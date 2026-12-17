@@ -39,6 +39,7 @@
 | 禁用指令（DENY_COMMANDS） | permissions.deny＋PreToolUse(Bash) | PreToolUse(Bash) | —（弱：只靠文字） |
 | 秘密檔 | permissions.deny（Read／Grep）＋secret-guard | secret-guard（**字串比對，弱**） | —（弱：只靠文字） |
 | 票格式 | — | — | pre-commit／pre-push／CI 跑 ticket-lint |
+| 結案要附驗收證據（這次才改成完成的票） | — | — | pre-commit＋CI（ticket-lint --strict-done）；證據真假只靠審查（弱） |
 | 審查的派遣時機 | **弱項：只靠流程文字** | **弱項** | — |
 
 ## 2. 規則摘要

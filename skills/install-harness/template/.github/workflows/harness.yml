@@ -16,6 +16,14 @@ jobs:
           fetch-depth: 0
       - name: harness 自檢
         run: bash scripts/harness/check.sh
+      - name: 專案自己的檢查（CHECK_CMD；.harness.conf 的 CI_RUN_CHECK_CMD=yes 才跑）
+        run: |
+          . ./.harness.conf
+          if [ "${CI_RUN_CHECK_CMD:-no}" = "yes" ] && [ -n "${CHECK_CMD:-}" ]; then
+            bash -c "$CHECK_CMD"
+          else
+            echo "略過：CI_RUN_CHECK_CMD 不是 yes，或沒有設 CHECK_CMD"
+          fi
       - name: 改到受保護資料夾要有票（PR）
         if: github.event_name == 'pull_request'
         run: bash scripts/harness/ci-ticket-check.sh "origin/${{ github.base_ref }}"

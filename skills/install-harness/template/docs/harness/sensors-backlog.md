@@ -10,7 +10,7 @@
 - PreToolUse `secret-guard-hook.sh`：讀寫或指令提到 SECRET_PATHS 就擋（字串比對）。Claude 另有 permissions.deny。
 - `.githooks/pre-commit`：提交時無票不開發（含 Bash 寫的檔、git mv 移出）＋票 lint（只看這次提交的票與放行依據的票）；`pre-merge-commit`：merge 也跑同一套；`pre-push`：跑 check.sh。
 - CI `.github/workflows/harness.yml`：check.sh＋`ci-ticket-check.sh`（PR 與直接推整合分支：改到受保護資料夾要對得到票，補擋 --no-verify）。
-- `ticket-lint.sh`：票格式、撞號、缺段落、衝突標記。
+- `ticket-lint.sh`：票格式、撞號、缺段落、衝突標記；這次才改成「完成」的票，驗收每條要打勾附證據（pre-commit＋CI）。
 - `check.sh`：hooks 回歸測試、佔位字殘留、制度檔行數上限、CLAUDE.md 引用存在。
 
 ## 待造（每項：擋什麼 → 怎麼造）
@@ -22,4 +22,6 @@
 6. **harness 檔誰能動**：agent 能改 `.harness.conf`／`.githooks/`／`scripts/harness/` 讓閘門失效，目前只靠文字（override 檔可設 `OVERRIDE_BY_HUMAN_ONLY=yes` 限案主）。
 7. **不跑 pre-commit 的提交**：`cherry-pick` 不觸發 pre-commit（merge 已由 pre-merge-commit 補上）→ 靠 CI。
 8. **改 harness 檔沒留紀錄**（便宜）：CI 檢查改到 `.harness.conf`／`.githooks/`／`scripts/harness/` 就要同時改 `docs/FRAMEWORK.md`。
+9. **測試結果綁版本**：結案後又改了程式碼，舊的測試結果還算數 → CI 比對證據對應的 commit。
+10. **高風險票強制獨立驗收**：碰權限／金額／隱私／不可逆的票 → 票上標風險類別＋審查紀錄；目前靠派工規則（文字）。
 <!-- 填：grill 第 11 題提到、但第一版沒做的 -->

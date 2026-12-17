@@ -3,7 +3,7 @@
 # 注意（macOS 內建 bash 3.2）：$變數 後面緊接全形字要寫成 ${變數}，check.sh 會檢查。
 HARNESS_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd -P)"
 SECRET_PATHS=""; SECRET_ALLOW=""; PROTECTED_DIRS=""; TICKET_PREFIXES=""; INTEGRATION_BRANCH="main"
-CHECK_CMD=""; HEALTH_URL=""; DENY_COMMANDS=""; GIT_HOOKS_PATH=".githooks"; OVERRIDE_BY_HUMAN_ONLY="no"
+CHECK_CMD=""; HEALTH_URL=""; DENY_COMMANDS=""; GIT_HOOKS_PATH=".githooks"; OVERRIDE_BY_HUMAN_ONLY="no"; CI_RUN_CHECK_CMD="no"
 # shellcheck disable=SC1091
 [ -f "$HARNESS_ROOT/.harness.conf" ] && . "$HARNESS_ROOT/.harness.conf"
 
@@ -68,6 +68,17 @@ find_ticket() { # find_ticket <票號> <資料夾>...
     for f in "$dir/$id"-*.md "$dir/$id.md"; do [ -f "$f" ] && { echo "$f"; return 0; }; done
   done
   return 1
+}
+
+# 這張票是不是「這次才改成完成」：現在的狀態是完成，舊版本（<rev>:<相對路徑>）不是完成或不存在。
+# 用來只對新結案的票嚴格檢查驗收證據，舊的完成票不受影響。
+ticket_newly_done() { # ticket_newly_done <檔案> <相對 repo 根的路徑> <舊版本 rev>
+  local f="$1" rel="$2" rev="$3" tmp old
+  [ "$(ticket_field "$f" status)" = "完成" ] || return 1
+  tmp=$(mktemp) || return 0
+  if git show "$rev:$rel" > "$tmp" 2>/dev/null; then old=$(ticket_field "$tmp" status); else old=""; fi
+  rm -f "$tmp"
+  [ "$old" != "完成" ]
 }
 
 # 任何一個資料夾裡有沒有待開發／開發中的有效票

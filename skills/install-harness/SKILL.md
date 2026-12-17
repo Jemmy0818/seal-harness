@@ -92,7 +92,8 @@ disable-model-invocation: true
    案主確定只用一種 agent，也**不要**刪另一種的接線檔（`.claude/`、`.codex/`）：檔案很小，之後換 agent 或加人不用重裝。
 4. `.gitignore` 確認有 `cache/` 和 `.claude/worktrees/`（安裝腳本會補，檢查一次）。
 5. `chmod +x scripts/harness/*.sh .githooks/*`，確認 `git config core.hooksPath` 是 `.githooks`（安裝腳本會設；已有別的值時不會覆蓋，見上面第 2 點）。
-6. **CI**：用 GitHub Actions 的話保留 `.github/workflows/harness.yml`（跑 `check.sh`，PR 再跑 `ci-ticket-check.sh`：改到受保護資料夾就要對得到票）；
+6. **CI**：用 GitHub Actions 的話保留 `.github/workflows/harness.yml`（跑 `check.sh`；`CI_RUN_CHECK_CMD=yes` 時跑 `CHECK_CMD`；
+   PR 與直接推再跑 `ci-ticket-check.sh`：改到受保護資料夾就要對得到票、這次才結案的票驗收要附證據）；
    用別的 CI 就把這兩支指令接進去；完全沒有 CI 就刪掉這個檔，並在交付清單寫明「沒有 CI：有人用 `--no-verify` 或直接推整合分支，沒有機器擋」。
 7. **Codex 使用者**：Codex 預設沙箱不准寫 `.git`，開工作區、commit 都會失敗（2026-12-16 實測）。在交付清單寫明處理方式：
    執行時加 `--add-dir <repo>/.git --add-dir <repo>/.git/worktrees/<票號>`（在工作區裡 commit，後者也要）（實測有效），或在專案的 `.codex/config.toml` 寫 `[sandbox_workspace_write] writable_roots = [這兩個絕對路徑]`（實測有效，專案要先被信任；絕對路徑不要進 git）。

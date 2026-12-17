@@ -39,4 +39,5 @@
 17. 規則文件用什麼語言寫？→ 預設繁體中文。
 18. 會用哪些 agent？（Claude Code、Codex、其他）→ 兩種接線都裝；用 Codex 的話要說明「信任專案」和 `.git` 寫入的設定。
 19. 用不用 GitHub Actions（或別的 CI）？→ 決定保留 `.github/workflows/harness.yml`、改接別的 CI，或在交付清單寫明沒有 CI 那一層。
+    CI 要不要跑 `CHECK_CMD`？→ 填 `CI_RUN_CHECK_CMD`。原本的 CI 已經在跑測試、或測試需要 CI 起不來的服務（資料庫等）就填 no。
 20. 緊急時的放行開關（`cache/hotfix-override` 等）誰能建？agent 經你口頭同意就能建，還是只能由你自己在終端機建？

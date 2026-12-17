@@ -305,6 +305,34 @@ if [ -f "$R/.githooks/pre-commit" ]; then
   printf -- '---\nstatus: 待開發\n---\n' > "$R/tickets/zzz.md"
   c "假票檔（沒 id）不能放行提交 → 擋"   1 src/a.py
   rm -f "$R/tickets/zzz.md"
+  # 結案檢查：這次才改成「完成」的票，驗收每條要打勾附證據；舊的完成票不受影響
+  done_ticket() { # done_ticket <id> <驗收段落>
+    { printf -- '---\nid: %s\ntitle: t\nstatus: 完成\nowner: x\n---\n## 目的\n## 使用角色與情境\n## 逼問紀錄\n## 這次可能會弄壞什麼\n## 驗收標準\n' "$1"
+      printf '%b\n' "$2"; printf '## 邊界\n'; } > "$R/tickets/$1-t.md"; }
+  cd_commit() { # cd_commit <名稱> <預期 0/1> <票檔>
+    G add "$3" >/dev/null 2>&1
+    if G commit -qm t >/dev/null 2>&1; then code=0; else code=1; G reset -q >/dev/null 2>&1; fi
+    if [ "$code" = "$2" ]; then pass=$((pass+1)); else failn=$((failn+1)); echo "  ✗ $1：預期 $2，實際 $code"; fi
+  }
+  done_ticket T-20 '- [ ] '
+  cd_commit "結案：驗收空白 → 擋"                 1 tickets/T-20-t.md
+  done_ticket T-20 '- [x] 匯出打得開'
+  cd_commit "結案：打勾但沒附證據 → 擋"           1 tickets/T-20-t.md
+  done_ticket T-20 '- [x] 匯出打得開 — 證據：tests/test_x.py::test_open'
+  cd_commit "結案：打勾附證據 → 放"               0 tickets/T-20-t.md
+  done_ticket T-21 '- [ ] 舊票沒附證據'
+  G add tickets/T-21-t.md >/dev/null 2>&1; G -c core.hooksPath=/dev/null commit -qm legacy >/dev/null 2>&1
+  echo "改錯字" >> "$R/tickets/T-21-t.md"
+  cd_commit "舊的完成票改錯字（不是這次才結案）→ 放" 0 tickets/T-21-t.md
+  # CI：範圍內才結案的票
+  base_sha=$(G rev-parse HEAD)
+  done_ticket T-22 '- [x] 沒附證據'
+  G add tickets/T-22-t.md >/dev/null 2>&1; G -c core.hooksPath=/dev/null commit -qm ci-bad >/dev/null 2>&1
+  if (cd "$R" && bash scripts/harness/ci-ticket-check.sh "$base_sha" >/dev/null 2>&1); then failn=$((failn+1)); echo "  ✗ CI：範圍內結案沒附證據：預期擋，實際放行"; else pass=$((pass+1)); fi
+  done_ticket T-22 '- [x] 有附 — 證據：tests/a'
+  G add tickets/T-22-t.md >/dev/null 2>&1; G -c core.hooksPath=/dev/null commit -qm ci-good >/dev/null 2>&1
+  if (cd "$R" && bash scripts/harness/ci-ticket-check.sh "$base_sha" >/dev/null 2>&1); then pass=$((pass+1)); else failn=$((failn+1)); echo "  ✗ CI：範圍內結案有附證據：預期放行，實際擋"; fi
+  rm -f "$R"/tickets/T-2[012]-t.md
 fi
 
 echo "hooks 測試：$pass 通過、$failn 失敗"
